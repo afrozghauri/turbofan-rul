@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "turbofan-rul"
+version = "1.0.0"
+description = "Remaining Useful Life (RUL) estimation for turbofan engines on NASA C-MAPSS"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Muhammad Afroz Khan Ghauri" }]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "scipy>=1.10",
+    "xgboost>=2.0",
+    "torch>=2.1",
+    "shap>=0.44",
+    "matplotlib>=3.7",
+    "plotly>=5.18",
+    "streamlit>=1.30",
+    "pyyaml>=6.0",
+    "joblib>=1.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

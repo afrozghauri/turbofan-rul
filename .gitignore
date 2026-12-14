@@ -1,0 +1,23 @@
+# data & trained models (large / downloadable)
+data/raw/
+artifacts/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/
+
+# notebooks / editors / OS
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# streamlit
+.streamlit/secrets.toml

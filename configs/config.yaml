@@ -1,0 +1,98 @@
+# ---------------------------------------------------------------------------
+# Turbofan RUL project configuration
+# Every script reads this file. Override the dataset from the command line:
+#   python -m rul.train --dataset FD002
+# ---------------------------------------------------------------------------
+
+dataset: FD001                 # FD001 | FD002 | FD003 | FD004
+data_dir: data/raw/CMAPSSData  # folder holding train_FD00x.txt, test_FD00x.txt, RUL_FD00x.txt
+artifacts_dir: artifacts       # trained models are saved here (git-ignored)
+reports_dir: reports           # metrics, plots, SHAP figures
+seed: 42
+
+# Piecewise-linear target: an engine is "healthy" early in life, so its RUL is
+# capped. Without a cap the model is asked to guess 300 vs 250 cycles from
+# sensors that have not changed yet, which is impossible and adds noise.
+rul_cap: 125
+
+preprocessing:
+  n_conditions: auto           # auto -> 1 for FD001/FD003, 6 for FD002/FD004
+  sensor_std_threshold: 1.0e-4 # sensors flatter than this (inside a condition) are dropped
+  min_abs_corr: 0.05           # sensors with |Spearman corr| to RUL below this are dropped
+
+features:
+  windows: [5, 15, 30]         # rolling windows (cycles) for mean / std / slope
+  use_cycle: true              # include the current cycle count as a feature
+
+sequence:
+  length: 30                   # window length fed to the CNN / LSTM
+
+validation:
+  val_fraction: 0.2            # share of TRAIN engines held out (split by engine!)
+  cv_folds: 5                  # GroupKFold folds for hyperparameter tuning
+
+models:
+  linear: {}
+
+  xgboost:
+    params:
+      n_estimators: 500
+      max_depth: 4
+      learning_rate: 0.05
+      subsample: 0.8
+      colsample_bytree: 0.8
+      min_child_weight: 5
+      reg_lambda: 1.0
+    search_space:              # used only with --tune
+      n_estimators: [300, 500, 800]
+      max_depth: [3, 4, 5, 6]
+      learning_rate: [0.02, 0.05, 0.1]
+      subsample: [0.7, 0.8, 1.0]
+      colsample_bytree: [0.5, 0.8, 1.0]
+      min_child_weight: [1, 5, 10]
+    search_iter: 12
+    quantiles: [0.1, 0.9]      # lower / upper bound of the uncertainty band
+
+  cnn:
+    arch:
+      channels: [32, 64, 64]
+      kernel_size: 5
+      dropout: 0.2
+      hidden: 64
+    train:
+      epochs: 40
+      batch_size: 256
+      lr: 0.001
+      weight_decay: 1.0e-4
+      patience: 8
+    search_space:              # used only with --tune-deep
+      lr: [0.0005, 0.001, 0.002]
+      dropout: [0.1, 0.2, 0.3]
+    search_iter: 4
+    mc_samples: 50             # Monte-Carlo dropout passes for the uncertainty band
+
+  lstm:
+    arch:
+      hidden_size: 64
+      num_layers: 2
+      dropout: 0.2
+      head_hidden: 32
+    train:
+      epochs: 40
+      batch_size: 256
+      lr: 0.001
+      weight_decay: 1.0e-4
+      patience: 8
+    search_space:
+      lr: [0.0005, 0.001, 0.002]
+      hidden_size: [32, 64, 128]
+    search_iter: 4
+    mc_samples: 50
+
+alerts:
+  threshold: 30                # default: flag engine when predicted RUL <= 30 cycles
+  persistence: 3               # ...for this many consecutive cycles (stops noisy flicker)
+  min_lead: 10                 # an alert with < 10 true cycles left counts as "too late"
+  max_lead: 60                 # an alert with > 60 true cycles left counts as "too early"
+  sweep: [10, 15, 20, 25, 30, 35, 40, 45, 50, 60]
+  use_lower_bound: false       # true -> trigger on the pessimistic edge of the band

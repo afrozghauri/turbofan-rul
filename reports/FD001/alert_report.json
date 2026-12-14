@@ -1,0 +1,15 @@
+{
+  "model": "xgboost",
+  "signal": "rul_pred",
+  "chosen": {
+    "threshold": 25.0,
+    "persistence": 3,
+    "on_time_rate": 1.0,
+    "late_rate": 0.0,
+    "early_rate": 0.0,
+    "missed_rate": 0.0,
+    "median_lead_time": 23.0,
+    "n_engines": 20
+  },
+  "rule": "alert when rul_pred <= 25 cycles for 3 consecutive cycles"
+}
